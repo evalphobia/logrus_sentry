@@ -227,6 +227,10 @@ func (hook *SentryHook) Fire(entry *logrus.Entry) error {
 			exc := raven.NewException(cause, currentStacktrace)
 			if !stConfig.SendExceptionType {
 				exc.Type = ""
+				// Sentry requires at least one of type or value.
+				if exc.Value == "" {
+					exc.Value = "<empty message>"
+				}
 			}
 			if stConfig.SwitchExceptionTypeAndMessage {
 				packet.Interfaces = append(packet.Interfaces, currentStacktrace)

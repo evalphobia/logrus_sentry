@@ -453,3 +453,28 @@ func httptestNewServer(handler func(http.ResponseWriter, *http.Request)) (server
 	)
 	return server, dsn
 }
+
+func TestEmptyExceptionMessage(t *testing.T) {
+	WithTestDSN(t, func(dsn string, pch <-chan *resultPacket) {
+		hook, err := NewSentryHook(dsn, []logrus.Level{logrus.ErrorLevel})
+		if err != nil {
+			t.Fatal(err)
+		}
+		hook.StacktraceConfiguration.Enable = true
+		hook.StacktraceConfiguration.SendExceptionType = false
+		logger := getTestLogger()
+		logger.Hooks.Add(hook)
+
+		logger.WithError(errors.New("")).Error(message)
+		empty := (<-pch).Exception
+		if empty.Type != "" || empty.Value == "" {
+			t.Errorf("expected a fallback value without a type, got %q and %q", empty.Value, empty.Type)
+		}
+
+		logger.WithError(errors.New("details")).Error(message)
+		normal := (<-pch).Exception
+		if normal.Type != "" || normal.Value != "details" {
+			t.Errorf("unexpected exception type %q and value %q", normal.Type, normal.Value)
+		}
+	})
+}
